@@ -1,0 +1,16 @@
+// Name: Sign-ins from multiple countries within a short window (simplified impossible travel)
+// MITRE: T1078 (Valid Accounts) - Initial Access / Defense Evasion
+// Data source: SigninLogs
+// Severity: Medium | Frequency: every 1 h | Lookback: 1 h
+// Tuning: exclude corporate VPN egress, travel-approved users; Entra ID Protection has a built-in risk detection - use this as supplementary
+SigninLogs
+| where TimeGenerated > ago(1h)
+| where ResultType == "0"
+| extend Country = tostring(LocationDetails.countryOrRegion)
+| where isnotempty(Country)
+| summarize Countries = make_set(Country), CountryCount = dcount(Country),
+            IPs = make_set(IPAddress, 10),
+            FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated)
+          by UserPrincipalName
+| where CountryCount > 1
+| order by CountryCount desc

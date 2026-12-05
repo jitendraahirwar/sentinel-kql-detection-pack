@@ -1,0 +1,12 @@
+// Name: User added to local Administrators group
+// MITRE: T1098 (Account Manipulation), T1136 (Create Account)
+// Data source: SecurityEvent (4732 - member added to security-enabled local group)
+// Severity: High | Frequency: every 15 min | Lookback: 15 min
+// Tuning: exclude change-window activity by approved admin accounts
+SecurityEvent
+| where TimeGenerated > ago(15m)
+| where EventID == 4732
+| where TargetUserName =~ "Administrators"
+| project TimeGenerated, Computer, AddedMemberSid = MemberSid,
+          ChangedBy = SubjectUserName, ChangedByDomain = SubjectDomainName
+| order by TimeGenerated desc

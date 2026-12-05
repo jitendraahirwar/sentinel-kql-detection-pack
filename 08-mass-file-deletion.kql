@@ -1,0 +1,14 @@
+// Name: Mass file deletion on an endpoint (possible ransomware / wiper activity)
+// MITRE: T1485 (Data Destruction), T1486 (Data Encrypted for Impact)
+// Data source: Microsoft Defender for Endpoint - DeviceFileEvents
+// Severity: High | Frequency: every 5 min | Lookback: 5 min
+// Tuning: raise threshold for build servers, exclude temp-folder cleanup tools
+let threshold = 200;
+DeviceFileEvents
+| where Timestamp > ago(5m)
+| where ActionType == "FileDeleted"
+| summarize Deleted = count(), Folders = dcount(FolderPath),
+            Processes = make_set(InitiatingProcessFileName, 5)
+          by DeviceName, InitiatingProcessAccountName
+| where Deleted >= threshold
+| order by Deleted desc

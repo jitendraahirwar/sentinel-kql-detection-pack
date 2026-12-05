@@ -1,0 +1,13 @@
+// Name: Office application spawning a script interpreter or LOLBin
+// MITRE: T1204.002 (Malicious File), T1566.001 (Spearphishing Attachment), T1059
+// Data source: Microsoft Defender for Endpoint - DeviceProcessEvents
+// Severity: High | Frequency: every 10 min | Lookback: 10 min
+let officeApps = dynamic(["winword.exe","excel.exe","powerpnt.exe","outlook.exe"]);
+let suspicious = dynamic(["powershell.exe","cmd.exe","wscript.exe","cscript.exe","mshta.exe","rundll32.exe","regsvr32.exe"]);
+DeviceProcessEvents
+| where Timestamp > ago(10m)
+| where InitiatingProcessFileName in~ (officeApps)
+| where FileName in~ (suspicious)
+| project Timestamp, DeviceName, AccountName, InitiatingProcessFileName,
+          FileName, ProcessCommandLine
+| order by Timestamp desc

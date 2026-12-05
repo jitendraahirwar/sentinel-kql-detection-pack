@@ -1,0 +1,11 @@
+// Name: Suspicious mailbox rule (forwarding or auto-delete)
+// MITRE: T1114.003 (Email Forwarding Rule), T1564.008 (Email Hiding Rules)
+// Data source: OfficeActivity (Exchange)
+// Severity: High | Frequency: every 30 min | Lookback: 1 h
+OfficeActivity
+| where TimeGenerated > ago(1h)
+| where OfficeWorkload == "Exchange"
+| where Operation in~ ("New-InboxRule", "Set-InboxRule", "UpdateInboxRules")
+| where Parameters has_any ("ForwardTo", "RedirectTo", "ForwardAsAttachmentTo", "DeleteMessage", "MoveToFolder")
+| project TimeGenerated, UserId, ClientIP, Operation, Parameters
+| order by TimeGenerated desc

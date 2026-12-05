@@ -1,0 +1,18 @@
+// Name: Successful logon after repeated failures from same IP
+// MITRE: T1110, T1078 (Valid Accounts)
+// Data source: SecurityEvent (4625 failures, 4624 success)
+// Severity: High | Frequency: every 15 min | Lookback: 1 h
+// Tuning: exclude service accounts and monitoring hosts
+let failThreshold = 10;
+let failures = SecurityEvent
+    | where TimeGenerated > ago(1h) and EventID == 4625
+    | where isnotempty(IpAddress) and IpAddress !in ("-", "::1", "127.0.0.1")
+    | summarize Fails = count(), LastFail = max(TimeGenerated) by IpAddress, TargetUserName
+    | where Fails >= failThreshold;
+SecurityEvent
+| where TimeGenerated > ago(1h) and EventID == 4624
+| where LogonType in (3, 10)   // network, remote interactive
+| join kind=inner failures on IpAddress, TargetUserName
+| where TimeGenerated > LastFail
+| project SuccessTime = TimeGenerated, TargetUserName, IpAddress, Computer, LogonType, Fails
+| order by SuccessTime desc

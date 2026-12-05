@@ -1,0 +1,17 @@
+// Name: Windows brute-force attempts
+// MITRE: T1110 (Brute Force) - Credential Access
+// Data source: SecurityEvent (Windows Security Event 4625)
+// Severity: Medium | Frequency: every 10 min | Lookback: 10 min
+// Tuning: raise threshold for noisy VPN/NAT egress IPs; exclude known scanners
+let threshold = 15;
+SecurityEvent
+| where TimeGenerated > ago(10m)
+| where EventID == 4625
+| where isnotempty(IpAddress) and IpAddress !in ("-", "::1", "127.0.0.1")
+| summarize FailedAttempts = count(),
+            TargetAccounts = dcount(TargetUserName),
+            Accounts = make_set(TargetUserName, 10),
+            FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated)
+          by IpAddress, Computer
+| where FailedAttempts >= threshold
+| order by FailedAttempts desc

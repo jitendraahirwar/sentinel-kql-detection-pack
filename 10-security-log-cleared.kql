@@ -1,0 +1,9 @@
+// Name: Windows Security event log cleared
+// MITRE: T1070.001 (Indicator Removal: Clear Windows Event Logs)
+// Data source: SecurityEvent (1102)
+// Severity: High | Frequency: every 10 min | Lookback: 10 min
+SecurityEvent
+| where TimeGenerated > ago(10m)
+| where EventID == 1102
+| project TimeGenerated, Computer, ClearedBy = SubjectUserName, Domain = SubjectDomainName
+| order by TimeGenerated desc

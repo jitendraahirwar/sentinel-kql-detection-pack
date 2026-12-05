@@ -1,0 +1,12 @@
+// Name: PowerShell launched with encoded command
+// MITRE: T1059.001 (PowerShell), T1027 (Obfuscated Files or Information)
+// Data source: Microsoft Defender for Endpoint - DeviceProcessEvents
+// Severity: Medium | Frequency: every 15 min | Lookback: 15 min
+// Tuning: allow-list known management tools (SCCM, Intune scripts) by InitiatingProcessFileName
+DeviceProcessEvents
+| where Timestamp > ago(15m)
+| where FileName in~ ("powershell.exe", "pwsh.exe")
+| where ProcessCommandLine has_any ("-enc", "-encodedcommand", "-e ", "frombase64string")
+| project Timestamp, DeviceName, AccountName, FileName, ProcessCommandLine,
+          InitiatingProcessFileName, InitiatingProcessCommandLine
+| order by Timestamp desc
